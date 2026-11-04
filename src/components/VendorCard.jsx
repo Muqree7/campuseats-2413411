@@ -1,9 +1,11 @@
-function VendorCard({vendor, isSelected, onSelect}) {
-  return(
-    <button
-      type="button"
-      className={isSelected ? 'card vendor-card selected' : 'card vendor-card'}
-      onClick={() => onSelect(vendor.id)}
+// src/components/VendorCard.jsx
+import { Link } from 'react-router'
+
+function VendorCard({ vendor }) {
+  return (
+    <Link 
+      to={`/vendor/${vendor.id}`} 
+      className="card vendor-card"
     >
       <div className="thumb" aria-hidden="true">{vendor.name.charAt(0)}</div>
       <div>
@@ -14,8 +16,8 @@ function VendorCard({vendor, isSelected, onSelect}) {
           {vendor.isOpen ? 'Open Now' : 'Closed'}
         </span>
       </div>
-    </button>
+    </Link>
   )
 }
- 
+
 export default VendorCard
