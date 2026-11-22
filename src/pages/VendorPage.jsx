@@ -1,20 +1,47 @@
-// src/pages/VendorPage.jsx
+import { useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useVendors } from '../hooks/useVendors.js'
+import { useAuth } from '../hooks/useAuth.js'
+import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import MenuList from '../components/MenuList.jsx'
 import { Loading, ErrorMessage } from '../components/Status.jsx'
+
+const CATEGORIES = ['Rice', 'Drinks', 'Fast Food', 'Noodles']
 
 function VendorPage() {
   const { id } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
-  const cat = searchParams.get('cat') ?? ''
+  const { user } = useAuth()
+  const [savedCategory, setSavedCategory] = useLocalStorage(
+    user ? `ce-category-${user.uid}` : 'ce-category-guest',
+    'All'
+  )
+
+  const urlCat = searchParams.get('cat')
+  const activeCategory = user ? (urlCat || savedCategory || 'All') : (urlCat || 'All')
+
+  useEffect(() => {
+    if (user && urlCat && urlCat !== savedCategory) {
+      setSavedCategory(urlCat)
+    }
+  }, [user, urlCat, savedCategory, setSavedCategory])
+
+  function handleSelectCategory(category) {
+    if (category === 'All') {
+      setSearchParams({}, { replace: true })
+    } else {
+      setSearchParams({ cat: category }, { replace: true })
+    }
+    if (user) {
+      setSavedCategory(category)
+    }
+  }
 
   const { vendors, loading, error, reload } = useVendors()
 
   if (loading) return <Loading />
   if (error) return <ErrorMessage message={error} onRetry={reload} />
 
-  // Find the vendor whose v.id === id
   const vendor = vendors.find((v) => v.id === id)
 
   if (!vendor) {
@@ -28,9 +55,8 @@ function VendorPage() {
     )
   }
 
-  // Filter menu items based on the 'cat' URL search parameter
   const shown = vendor.menu.filter((item) =>
-    cat === '' ? true : item.category === cat
+    activeCategory === 'All' ? true : item.category === activeCategory
   )
 
   return (
@@ -39,38 +65,24 @@ function VendorPage() {
       <h2 className="section-title">{vendor.name}</h2>
       <p className="muted">{vendor.location} | {vendor.openHours}</p>
 
-      {/* Category Filter Buttons */}
       <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem' }}>
-        <button 
-          className="btn" 
-          onClick={() => setSearchParams({}, { replace: true })}
+        <button
+          type="button"
+          className="btn"
+          onClick={() => handleSelectCategory('All')}
         >
           All
         </button>
-        <button 
-          className="btn" 
-          onClick={() => setSearchParams({ cat: 'Rice' }, { replace: true })}
-        >
-          Rice
-        </button>
-        <button 
-          className="btn" 
-          onClick={() => setSearchParams({ cat: 'Drinks' }, { replace: true })}
-        >
-          Drinks
-        </button>
-        <button 
-          className="btn" 
-          onClick={() => setSearchParams({ cat: 'Fast Food' }, { replace: true })}
-        >
-          Fast Food
-        </button>
-        <button 
-          className="btn" 
-          onClick={() => setSearchParams({ cat: 'Noodles' }, { replace: true })}
-        >
-          Noodles
-        </button>
+        {CATEGORIES.map((category) => (
+          <button
+            key={category}
+            type="button"
+            className="btn"
+            onClick={() => handleSelectCategory(category)}
+          >
+            {category}
+          </button>
+        ))}
       </div>
 
       <MenuList items={shown} />
