@@ -24,3 +24,18 @@ What I asked: I asked which branch contained your latest code and whether main h
 What I kept or changed: I kept your existing master code and suggested copying files into main through GitHub.
 
 One thing the AI got wrong: I assumed the branches had unrelated histories without verifying why GitHub said there was nothing to compare. 
+
+## Week 6
+
+### 1. Order placement to live Orders page
+When the user clicks **Place order** on the checkout form, `handlePlaceOrder` in `CartPage.jsx` runs and calls `placeOrders(user, cart, details)` from `src/services/orders.js`. Inside `placeOrders`, the cart items are grouped by `vendorId` using a `Map`, and a Firestore `writeBatch` creates one new order document per vendor in the top-level `orders` collection with `status: 'Received'` and `createdAt: serverTimestamp()`. Once `batch.commit()` finishes, `clearCart()` empties the local cart state and `navigate('/orders')` redirects the user to `/orders`. On `OrdersPage`, `useMyOrders` calls `subscribeToMyOrders(uid, ...)`, which sets up a live Firestore `onSnapshot` listener querying `orders` where `studentUid == uid`. Whenever a new order is added or an existing order changes in Firestore, `onSnapshot` fires automatically and calls `setOrders(data)` inside the hook, so `OrdersPage` never needs to call `setOrders` manually.
+
+### 2. Orders collection shape and copied fields
+`orders` is stored as a top-level collection rather than nested inside a user or vendor document so that both the student (filtering by `studentUid`) and the vendor (filtering by `vendorId`) can query their relevant orders directly from one place. Each order document copies `vendorName` as well as each item's `name` and `price` at checkout time instead of only storing IDs because menu items can be renamed, repriced, or deleted later by a vendor. Storing a snapshot of the item names and prices ensures past receipts and order totals stay accurate even if the vendor updates their menu afterward.
+
+### 3. Personal feature: Filter by category
+For my personal feature (Filter by category), the app reads from the Firestore subcollection path `vendors/{vendorId}/menu` and filters using the `category` string field on each menu document. When a category other than `'All'` is selected on `VendorPage`, `useVendor(id, activeCategory)` passes that category into `subscribeToMenu`, which builds the filtered Firestore query with:
+
+const q = category && category !== 'All'
+  ? query(menuRef, where('category', '==', category))
+  : menuRef

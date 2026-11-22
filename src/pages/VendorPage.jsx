@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { useVendors } from '../hooks/useVendors.js'
+import { useVendor } from '../hooks/useVendor.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import MenuList from '../components/MenuList.jsx'
@@ -37,13 +37,10 @@ function VendorPage() {
     }
   }
 
-  const { vendors, loading, error, reload } = useVendors()
+  const { vendor, menu, loading, error } = useVendor(id, activeCategory)
 
   if (loading) return <Loading />
-  if (error) return <ErrorMessage message={error} onRetry={reload} />
-
-  const vendor = vendors.find((v) => v.id === id)
-
+  if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />
   if (!vendor) {
     return (
       <section>
@@ -55,9 +52,7 @@ function VendorPage() {
     )
   }
 
-  const shown = vendor.menu.filter((item) =>
-    activeCategory === 'All' ? true : item.category === activeCategory
-  )
+  const shown = menu.map((item) => ({ ...item, vendorName: vendor.name }))
 
   return (
     <section>
