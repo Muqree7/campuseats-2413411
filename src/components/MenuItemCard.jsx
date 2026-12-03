@@ -1,9 +1,24 @@
+import { useState } from 'react';
+
 function MenuItemCard({ item, onAdd }) {
+  const [imgError, setImgError] = useState(false);
+  const photoUrl = item.photoUrl?.trim();
+
   return (
     <article className="card menu-card">
-      <div className="thumb" aria-hidden="true">
-        {item.name.charAt(0)}
-      </div>
+      {photoUrl && !imgError ? (
+        <img
+          src={photoUrl}
+          alt={item.name}
+          className="thumb"
+          loading="lazy"
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        <div className="thumb" aria-hidden="true">
+          {item.name.charAt(0)}
+        </div>
+      )}
 
       <h3>{item.name}</h3>
       <p className="muted">{item.description}</p>
