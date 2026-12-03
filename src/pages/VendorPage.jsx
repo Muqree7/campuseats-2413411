@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useVendor } from '../hooks/useVendor.js'
 import { useAuth } from '../hooks/useAuth.js'
@@ -39,6 +39,15 @@ function VendorPage() {
 
   const { vendor, menu, loading, error } = useVendor(id, activeCategory)
 
+  const shown = useMemo(() => {
+    if (!vendor) return []
+    return menu.map((item) => ({
+      ...item,
+      vendorName: vendor.name,
+      vendorOwnerUid: vendor.ownerUid ?? null,
+    }))
+  }, [menu, vendor])
+
   if (loading) return <Loading />
   if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />
   if (!vendor) {
@@ -52,36 +61,28 @@ function VendorPage() {
     )
   }
 
-  const shown = menu.map((item) => ({
-    ...item,
-    vendorName: vendor.name,
-    vendorOwnerUid: vendor.ownerUid ?? null,
-  }))
-
   return (
     <section>
       <p><Link to="/">← All vendors</Link></p>
       <h2 className="section-title">{vendor.name}</h2>
       <p className="muted">{vendor.location} | {vendor.openHours}</p>
 
-      <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem' }}>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => handleSelectCategory('All')}
-        >
-          All
-        </button>
-        {CATEGORIES.map((category) => (
-          <button
-            key={category}
-            type="button"
-            className="btn"
-            onClick={() => handleSelectCategory(category)}
-          >
-            {category}
-          </button>
-        ))}
+      <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        {['All', ...CATEGORIES].map((category) => {
+          const isSelected = activeCategory === category
+          return (
+            <button
+              key={category}
+              type="button"
+              className="btn"
+              aria-pressed={isSelected}
+              style={isSelected ? { fontWeight: 700, outline: '2px solid currentColor' } : undefined}
+              onClick={() => handleSelectCategory(category)}
+            >
+              {category}
+            </button>
+          )
+        })}
       </div>
 
       <MenuList items={shown} />

@@ -55,3 +55,19 @@ const q = category && category !== 'All'
 
 4. **Security check for personal feature (Filter by category):**
    Menu item categories are stored on `vendors/{vendorId}/menu/{itemId}` and managed through `MenuManager` on the vendor dashboard. In `firestore.rules`, `create` and `update` on `/menu/{itemId}` are restricted to the vendor owner (`vendorOwner(vendorId) == request.auth.uid`) or an admin, and require `category` to be a non-empty string. Testing an `update` on `category` as a student UID in the Rules Playground confirms the request is denied.
+
+   ## Week 8 — Performance, Testing, and Deployment
+
+1. **Tests (4.1):**
+   - **`src/__tests__/validation.test.js`:** Checks that `validateCheckout` returns clear error messages for missing customer names, invalid pickup times, or empty carts while returning no errors for valid inputs. This catches regressions where malformed or incomplete order data could bypass client validation and reach Firestore.
+   - **`src/__tests__/MenuItemCard.test.jsx`:** Checks that the item name and `RM` price formatted to two decimal places (`RM 7.50`) render properly, clicking `Add to cart` calls `onAdd` with the item object, and setting `available: false` renders a disabled `Sold out` button. This catches broken currency formatting, dead click handlers, or users being able to add out-of-stock items to their cart.
+   - **`src/__tests__/ProtectedRoute.test.jsx`:** Mocks `useAuth` to verify that an unauthenticated guest (`user: null`) visiting `/orders` is redirected to `/login`, whereas a signed-in user (`uid: 'u1'`) sees the protected page. This catches route-guard regressions that could either expose private routes to guests or trap signed-in users on the login screen.
+   - **`src/__tests__/features.test.js`:** Checks that `filterByCategory` returns all items when `'All'` or empty input is passed, filters matching categories case-insensitively, and isolates saved preferences under `ce-category-<uid>` (falling back to `ce-category-guest`). This catches case-sensitivity filtering bugs or one user's saved category preference leaking into another account.
+
+2. **Deployment (4.2):**
+   - **Steps run:** Logged in with `firebase login`, initialized Hosting (`firebase init hosting`) targeting `campuseats-2413411` with `dist` as the public directory, configured the SPA rewrite and `"firestore": { "rules": "firestore.rules" }` in `firebase.json`, added `"deploy": "npm run build && firebase deploy"` to `package.json`, and deployed via `npm run deploy`.
+   - **Live URL:** `https://campuseats-2413411.web.app`
+   - **Problem hit & fix:** Navigating directly to or refreshing client-side routes like `/orders` or `/vendor/:id` returned a `404` because Firebase Hosting looked for a matching static file in `dist`. Adding `"rewrites": [{ "source": "**", "destination": "/index.html" }]` in `firebase.json` fixed this by routing all paths to `index.html` so React Router resolves the route cleanly.
+
+3. **One thing I would change (4.4):**
+   Looking back across Weeks 5–8, I would centralize the menu category list in a single shared module and write pure helper functions (`validation.js` and `features.js`) alongside Vitest unit tests as each feature is built rather than adding them at the end in Week 8. Hardcoding category arrays across components made updates easy to miss, whereas shared constants and early unit tests catch regressions immediately before deployment.
